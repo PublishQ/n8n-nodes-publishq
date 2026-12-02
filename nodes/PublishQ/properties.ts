@@ -297,11 +297,28 @@ const accountOperations: INodeProperties = {
 			description: 'Get many connected accounts',
 			action: 'Get many accounts',
 		},
+		{
+			name: 'Get TikTok Creator Info',
+			value: 'getTikTokCreatorInfo',
+			description: 'Get the privacy levels and interaction settings a TikTok account can post with',
+			action: 'Get creator info',
+		},
 	],
 	default: 'getAll',
 };
 
 const accountFields: INodeProperties[] = [
+	{
+		displayName: 'TikTok Account Name or ID',
+		name: 'accountId',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getTikTokAccounts' },
+		required: true,
+		displayOptions: show('account', ['getTikTokCreatorInfo']),
+		default: '',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
+	},
 	...returnAllAndLimit('account'),
 	{
 		displayName: 'Filters',

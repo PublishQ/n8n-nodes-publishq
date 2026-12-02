@@ -26,6 +26,13 @@ type AccountOverride = {
 	platformSpecificSettings?: string | IDataObject;
 };
 
+function accountOptions(response: IDataObject): INodePropertyOptions[] {
+	return ((response.accounts as IDataObject[] | undefined) ?? []).map((account) => ({
+		name: `${String(account.platformName || account.platformUsername)} (${String(account.platform)})`,
+		value: String(account.id),
+	}));
+}
+
 export class PublishQ implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'PublishQ',
@@ -47,10 +54,13 @@ export class PublishQ implements INodeType {
 		loadOptions: {
 			async getAccounts(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
 				const response = await publishQApiRequest.call(this, 'GET', '/accounts');
-				return ((response.accounts as IDataObject[] | undefined) ?? []).map((account) => ({
-					name: `${String(account.platformName || account.platformUsername)} (${String(account.platform)})`,
-					value: String(account.id),
-				}));
+				return accountOptions(response);
+			},
+			async getTikTokAccounts(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+				const response = await publishQApiRequest.call(this, 'GET', '/accounts', {
+					qs: { platform: 'TIKTOK' },
+				});
+				return accountOptions(response);
 			},
 			async getWorkspaces(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
 				const response = await publishQApiRequest.call(this, 'GET', '/workspaces');
@@ -204,6 +214,13 @@ export class PublishQ implements INodeType {
 							itemIndex: i,
 						});
 					}
+				} else if (resource === 'account' && operation === 'getTikTokCreatorInfo') {
+					const accountId = this.getNodeParameter('accountId', i) as string;
+					result = await publishQApiRequest.call(
+						this,
+						'GET',
+						`/accounts/${encodeURIComponent(accountId)}/tiktok-creator-info`,
+					);
 				} else if (resource === 'account') {
 					const returnAll = this.getNodeParameter('returnAll', i) as boolean;
 					const filters = this.getNodeParameter('filters', i) as IDataObject;
