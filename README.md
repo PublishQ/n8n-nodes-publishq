@@ -1,8 +1,10 @@
 <p align="center">
-  <a href="https://publishq.com">
-    <img src="https://raw.githubusercontent.com/PublishQ/PublishQ/master/.github/assets/banner.jpg" alt="PublishQ: schedule to every social platform from one dashboard" width="100%" />
-  </a>
+  <a href="https://publishq.com"><img src=".github/assets/publishq.svg" height="72" alt="PublishQ" /></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="https://n8n.io"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/n8n-dark.png" /><img src=".github/assets/n8n.png" height="72" alt="n8n" /></picture></a>
 </p>
+
+<h1 align="center">PublishQ n8n node</h1>
 
 <h3 align="center">Publish and schedule social media posts from your n8n workflows.</h3>
 
@@ -20,7 +22,11 @@
   <a href="https://publishq.com/openapi.yaml"><img src="https://img.shields.io/badge/OpenAPI-3-FF6433" alt="OpenAPI spec" /></a>
 </p>
 
-<br />
+<p align="center">
+  <a href="https://publishq.com">
+    <img src="https://raw.githubusercontent.com/PublishQ/PublishQ/master/.github/assets/banner.jpg" alt="PublishQ: schedule to every social platform from one dashboard" width="100%" />
+  </a>
+</p>
 
 <p align="center">
   <a href="https://publishq.com/youtube-scheduler"><img src="https://raw.githubusercontent.com/PublishQ/PublishQ/master/.github/assets/platforms/youtube.svg" width="36" alt="YouTube scheduler" title="YouTube" /></a>&nbsp;&nbsp;
