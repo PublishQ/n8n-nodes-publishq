@@ -11,6 +11,8 @@ export const BASE_URL = 'https://publishq.com/api/v1';
 
 const PAGE_SIZE = 100;
 
+export const SINGLE_REQUEST_UPLOAD_LIMIT = 90 * 1024 * 1024;
+
 type Context = IExecuteFunctions | ILoadOptionsFunctions;
 
 export async function publishQApiRequest(

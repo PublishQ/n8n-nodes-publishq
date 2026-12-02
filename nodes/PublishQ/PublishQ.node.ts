@@ -13,6 +13,7 @@ import { jsonParse, NodeApiError, NodeConnectionTypes, NodeOperationError } from
 import { properties } from './properties';
 import {
 	multipartFileBody,
+	SINGLE_REQUEST_UPLOAD_LIMIT,
 	publishQApiRequest,
 	publishQApiRequestPages,
 	splitIds,
@@ -246,20 +247,44 @@ export class PublishQ implements INodeType {
 						const binaryPropertyName = this.getNodeParameter('binaryPropertyName', i) as string;
 						const options = this.getNodeParameter('options', i) as IDataObject;
 						const binaryData = this.helpers.assertBinaryData(i, binaryPropertyName);
-						const file = await this.helpers.getBinaryDataBuffer(i, binaryPropertyName);
-						const multipart = multipartFileBody(
-							file,
-							binaryData.fileName ?? 'file',
-							binaryData.mimeType || 'application/octet-stream',
-						);
-						const qs: IDataObject = {};
-						if (options.folderPath) qs.folderPath = options.folderPath;
-						result = await publishQApiRequest.call(this, 'POST', '/media', {
-							body: multipart.body,
-							qs,
-							json: false,
-							headers: { 'Content-Type': multipart.contentType },
-						});
+						const fileName = binaryData.fileName ?? 'file';
+						const mimeType = binaryData.mimeType || 'application/octet-stream';
+						const folderPath = (options.folderPath as string | undefined) || undefined;
+						const storedSize = binaryData.id
+							? (await this.helpers.getBinaryMetadata(binaryData.id)).fileSize
+							: undefined;
+						const file =
+							storedSize === undefined || storedSize < SINGLE_REQUEST_UPLOAD_LIMIT
+								? await this.helpers.getBinaryDataBuffer(i, binaryPropertyName)
+								: undefined;
+
+						if (file && file.length < SINGLE_REQUEST_UPLOAD_LIMIT) {
+							const multipart = multipartFileBody(file, fileName, mimeType);
+							result = await publishQApiRequest.call(this, 'POST', '/media', {
+								body: multipart.body,
+								qs: folderPath ? { folderPath } : {},
+								json: false,
+								headers: { 'Content-Type': multipart.contentType },
+							});
+						} else {
+							const fileSize = file ? file.length : (storedSize as number);
+							const upload = await publishQApiRequest.call(this, 'POST', '/media/uploads', {
+								body: { filename: fileName, contentType: mimeType, fileSize },
+							});
+							await this.helpers.httpRequest({
+								method: 'PUT',
+								url: upload.uploadUrl as string,
+								body: file ?? (await this.helpers.getBinaryStream(binaryData.id as string)),
+								headers: { 'Content-Type': mimeType, 'Content-Length': fileSize },
+								json: false,
+							});
+							result = await publishQApiRequest.call(
+								this,
+								'POST',
+								`/media/uploads/${encodeURIComponent(String(upload.id))}/complete`,
+								{ body: folderPath ? { folderPath } : {} },
+							);
+						}
 					} else if (operation === 'move') {
 						const folderPath = this.getNodeParameter('folderPath', i, '') as string;
 						result = await publishQApiRequest.call(this, 'POST', '/media/move', {
