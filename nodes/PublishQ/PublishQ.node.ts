@@ -277,7 +277,13 @@ export class PublishQ implements INodeType {
 						});
 					}
 				} else if (resource === 'workspace') {
-					if (operation === 'get') {
+					if (operation === 'create') {
+						const additional = this.getNodeParameter('additionalFields', i) as IDataObject;
+						const body: IDataObject = { name: this.getNodeParameter('name', i) as string };
+						if (additional.description) body.description = additional.description;
+						if (additional.color) body.color = additional.color;
+						result = await publishQApiRequest.call(this, 'POST', '/workspaces', { body });
+					} else if (operation === 'get') {
 						const workspaceId = this.getNodeParameter('workspaceId', i) as string;
 						result = await publishQApiRequest.call(
 							this,

@@ -463,6 +463,12 @@ const workspaceOperations: INodeProperties = {
 	noDataExpression: true,
 	displayOptions: { show: { resource: ['workspace'] } },
 	options: [
+		{
+			name: 'Create',
+			value: 'create',
+			description: 'Create a workspace',
+			action: 'Create a workspace',
+		},
 		{ name: 'Get', value: 'get', description: 'Get a workspace', action: 'Get a workspace' },
 		{
 			name: 'Get Many',
@@ -475,6 +481,39 @@ const workspaceOperations: INodeProperties = {
 };
 
 const workspaceFields: INodeProperties[] = [
+	{
+		displayName: 'Name',
+		name: 'name',
+		type: 'string',
+		required: true,
+		displayOptions: show('workspace', ['create']),
+		default: '',
+		typeOptions: { maxLength: 50 },
+	},
+	{
+		displayName: 'Additional Fields',
+		name: 'additionalFields',
+		type: 'collection',
+		placeholder: 'Add Field',
+		displayOptions: show('workspace', ['create']),
+		default: {},
+		options: [
+			{
+				displayName: 'Color',
+				name: 'color',
+				type: 'color',
+				default: '#6366f1',
+				description: 'Accent color of the workspace',
+			},
+			{
+				displayName: 'Description',
+				name: 'description',
+				type: 'string',
+				default: '',
+				typeOptions: { maxLength: 500 },
+			},
+		],
+	},
 	{
 		displayName: 'Workspace Name or ID',
 		name: 'workspaceId',
