@@ -204,6 +204,15 @@ export class PublishQ implements INodeType {
 						const postId = this.getNodeParameter('postId', i) as string;
 						await publishQApiRequest.call(this, 'DELETE', `/posts/${encodeURIComponent(postId)}`);
 						result = { id: postId, deleted: true };
+					} else if (operation === 'removeAccount') {
+						const postId = this.getNodeParameter('postId', i) as string;
+						const accountId = this.getNodeParameter('accountId', i) as string;
+						await publishQApiRequest.call(
+							this,
+							'DELETE',
+							`/posts/${encodeURIComponent(postId)}/accounts/${encodeURIComponent(accountId)}`,
+						);
+						result = { id: postId, removedAccountId: accountId };
 					} else if (operation === 'getAll') {
 						const returnAll = this.getNodeParameter('returnAll', i) as boolean;
 						const limit = returnAll ? undefined : (this.getNodeParameter('limit', i) as number);

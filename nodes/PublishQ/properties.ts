@@ -68,6 +68,12 @@ const postOperations: INodeProperties = {
 		{ name: 'Get', value: 'get', description: 'Get a post', action: 'Get a post' },
 		{ name: 'Get Many', value: 'getAll', description: 'Get many posts', action: 'Get many posts' },
 		{
+			name: 'Remove Account',
+			value: 'removeAccount',
+			description: 'Stop a post from being published to one of its accounts',
+			action: 'Remove an account from a post',
+		},
+		{
 			name: 'Update',
 			value: 'update',
 			description: 'Update a draft or scheduled post',
@@ -206,8 +212,19 @@ const postFields: INodeProperties[] = [
 		name: 'postId',
 		type: 'string',
 		required: true,
-		displayOptions: show('post', ['delete', 'get', 'update']),
+		displayOptions: show('post', ['delete', 'get', 'removeAccount', 'update']),
 		default: '',
+	},
+	{
+		displayName: 'Account Name or ID',
+		name: 'accountId',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getAccounts' },
+		required: true,
+		displayOptions: show('post', ['removeAccount']),
+		default: '',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Update Fields',
