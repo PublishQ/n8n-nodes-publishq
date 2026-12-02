@@ -60,20 +60,33 @@ on:
       # Matches 0.1.0, 1.2.3, 2.0.0-rc.1, etc.
       # See "TAG CONVENTION" above if you prefer tags with a "v" prefix.
       - '*.*.*'
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version bump'
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+        default: patch
 
 jobs:
   publish:
     name: Publish to npm
     runs-on: ubuntu-latest
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/master'
 
     permissions:
       # Required to mint an OIDC token for npm provenance attestation.
       id-token: write
-      # Scoped down from the default (write) for least-privilege publishing.
-      contents: read
+      # Write is needed only so the manual Release button can push the version commit and tag.
+      contents: ${{ github.event_name == 'workflow_dispatch' && 'write' || 'read' }}
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -83,6 +96,19 @@ jobs:
 
       - name: Install dependencies
         run: 'npm ci'
+
+      - name: Bump version, changelog and tag
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          npm version "$BUMP" --no-git-tag-version
+          VERSION=$(node -p "require('./package.json').version")
+          npx --yes auto-changelog -p --commit-limit false --hide-credit
+          git add package.json package-lock.json CHANGELOG.md
+          git -c user.name="Alex" -c user.email="5629628+alexand-ro@users.noreply.github.com" commit -m "chore: release $VERSION"
+          git tag "$VERSION"
+          git push origin HEAD:master "$VERSION"
 
       - name: Release
         # Publishes to npm with a provenance attestation (requires id-token: write above).
