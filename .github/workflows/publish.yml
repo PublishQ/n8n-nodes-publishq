@@ -63,7 +63,7 @@ on:
   workflow_dispatch:
     inputs:
       bump:
-        description: 'Version bump'
+        description: 'Version bump (only used when run on master)'
         type: choice
         options:
           - patch
@@ -72,16 +72,16 @@ on:
         default: patch
 
 jobs:
-  publish:
-    name: Publish to npm
+  bump:
+    name: Bump version and tag
     runs-on: ubuntu-latest
-    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/master'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
 
     permissions:
-      # Required to mint an OIDC token for npm provenance attestation.
-      id-token: write
-      # Write is needed only so the manual Release button can push the version commit and tag.
       contents: write
+      # Lets this job start the publish run for the new tag. A tag pushed with
+      # GITHUB_TOKEN does not trigger workflows, but a workflow_dispatch does.
+      actions: write
 
     steps:
       - uses: actions/checkout@v4
@@ -92,15 +92,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 'lts/*'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: 'npm ci'
 
       - name: Bump version, changelog and tag
-        if: github.event_name == 'workflow_dispatch'
         env:
           BUMP: ${{ inputs.bump }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           npm version "$BUMP" --no-git-tag-version
           VERSION=$(node -p "require('./package.json').version")
@@ -109,6 +105,37 @@ jobs:
           git -c user.name="Alex" -c user.email="5629628+alexand-ro@users.noreply.github.com" commit -m "chore: release $VERSION"
           git tag "$VERSION"
           git push origin HEAD:master "$VERSION"
+          gh workflow run publish.yml --ref "$VERSION"
+
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/')
+
+    permissions:
+      # Required to mint an OIDC token for npm provenance attestation.
+      id-token: write
+      # Scoped down from the default (write) for least-privilege publishing.
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: 'npm ci'
+
+      - name: Check the tag matches package.json
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          [ "$VERSION" = "$TAG" ] || { echo "::error::Tag $TAG does not match package.json version $VERSION"; exit 1; }
 
       - name: Release
         # Publishes to npm with a provenance attestation (requires id-token: write above).
