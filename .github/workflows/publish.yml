@@ -81,7 +81,7 @@ jobs:
       # Required to mint an OIDC token for npm provenance attestation.
       id-token: write
       # Write is needed only so the manual Release button can push the version commit and tag.
-      contents: ${{ github.event_name == 'workflow_dispatch' && 'write' || 'read' }}
+      contents: write
 
     steps:
       - uses: actions/checkout@v4
