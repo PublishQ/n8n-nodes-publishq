@@ -260,6 +260,14 @@ export class PublishQ implements INodeType {
 							json: false,
 							headers: { 'Content-Type': multipart.contentType },
 						});
+					} else if (operation === 'move') {
+						const folderPath = this.getNodeParameter('folderPath', i, '') as string;
+						result = await publishQApiRequest.call(this, 'POST', '/media/move', {
+							body: {
+								ids: splitIds(this.getNodeParameter('mediaIds', i) as string),
+								folderPath: folderPath.trim() === '' ? null : folderPath,
+							},
+						});
 					} else if (operation === 'get') {
 						const mediaId = this.getNodeParameter('mediaId', i) as string;
 						result = await publishQApiRequest.call(
@@ -280,6 +288,37 @@ export class PublishQ implements INodeType {
 							if (Array.isArray(value) ? value.length > 0 : value !== '') qs[key] = value;
 						}
 						result = await publishQApiRequestPages.call(this, '/media', 'media', qs, limit);
+					} else {
+						throw new NodeOperationError(this.getNode(), `Unsupported operation: ${operation}`, {
+							itemIndex: i,
+						});
+					}
+				} else if (resource === 'mediaFolder') {
+					if (operation === 'getAll') {
+						const returnAll = this.getNodeParameter('returnAll', i) as boolean;
+						const response = await publishQApiRequest.call(this, 'GET', '/media/folders');
+						const folders = (response.folders as IDataObject[] | undefined) ?? [];
+						result = returnAll
+							? folders
+							: folders.slice(0, this.getNodeParameter('limit', i) as number);
+					} else if (operation === 'rename') {
+						result = await publishQApiRequest.call(this, 'POST', '/media/folders/rename', {
+							body: {
+								path: this.getNodeParameter('path', i) as string,
+								name: this.getNodeParameter('name', i) as string,
+							},
+						});
+					} else if (operation === 'deletePreview') {
+						result = await publishQApiRequest.call(this, 'GET', '/media/folders/delete-preview', {
+							qs: { path: this.getNodeParameter('path', i) as string },
+						});
+					} else if (operation === 'delete') {
+						result = await publishQApiRequest.call(this, 'POST', '/media/folders/delete', {
+							body: {
+								path: this.getNodeParameter('path', i) as string,
+								expectedFileCount: this.getNodeParameter('expectedFileCount', i) as number,
+							},
+						});
 					} else {
 						throw new NodeOperationError(this.getNode(), `Unsupported operation: ${operation}`, {
 							itemIndex: i,

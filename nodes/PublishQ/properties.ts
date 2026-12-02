@@ -45,6 +45,7 @@ const resource: INodeProperties = {
 	options: [
 		{ name: 'Account', value: 'account' },
 		{ name: 'Media', value: 'media' },
+		{ name: 'Media Folder', value: 'mediaFolder' },
 		{ name: 'Post', value: 'post' },
 		{ name: 'Workspace', value: 'workspace' },
 	],
@@ -381,6 +382,12 @@ const mediaOperations: INodeProperties = {
 			action: 'Get many media',
 		},
 		{
+			name: 'Move',
+			value: 'move',
+			description: 'Move media files to a folder',
+			action: 'Move media',
+		},
+		{
 			name: 'Upload',
 			value: 'upload',
 			description: 'Upload a file to attach to posts',
@@ -417,6 +424,25 @@ const mediaFields: INodeProperties[] = [
 				description: 'Folder in the media library to put the file in',
 			},
 		],
+	},
+	{
+		displayName: 'Media IDs',
+		name: 'mediaIds',
+		type: 'string',
+		required: true,
+		displayOptions: show('media', ['move']),
+		default: '',
+		description: 'Comma-separated IDs of the media files to move, up to 100',
+	},
+	{
+		displayName: 'Folder Path',
+		name: 'folderPath',
+		type: 'string',
+		displayOptions: show('media', ['move']),
+		default: '',
+		placeholder: 'campaigns/launch',
+		description:
+			'Folder to move the files to. A folder that does not exist yet is created. Leave empty to move them to the top level.',
 	},
 	{
 		displayName: 'Media ID',
@@ -471,6 +497,75 @@ const mediaFields: INodeProperties[] = [
 			},
 		],
 	},
+];
+
+const mediaFolderOperations: INodeProperties = {
+	displayName: 'Operation',
+	name: 'operation',
+	type: 'options',
+	noDataExpression: true,
+	displayOptions: { show: { resource: ['mediaFolder'] } },
+	options: [
+		{
+			name: 'Delete',
+			value: 'delete',
+			description: 'Delete a folder with every file in it and in its subfolders',
+			action: 'Delete a media folder',
+		},
+		{
+			name: 'Get Delete Preview',
+			value: 'deletePreview',
+			description: 'Count what deleting a folder would remove',
+			action: 'Get a media folder delete preview',
+		},
+		{
+			name: 'Get Many',
+			value: 'getAll',
+			description: 'Get every folder in the media library',
+			action: 'Get many media folders',
+		},
+		{
+			name: 'Rename',
+			value: 'rename',
+			description: 'Rename a folder',
+			action: 'Rename a media folder',
+		},
+	],
+	default: 'getAll',
+};
+
+const mediaFolderFields: INodeProperties[] = [
+	{
+		displayName: 'Folder Path',
+		name: 'path',
+		type: 'string',
+		required: true,
+		displayOptions: show('mediaFolder', ['delete', 'deletePreview', 'rename']),
+		default: '',
+		placeholder: 'campaigns/launch',
+	},
+	{
+		displayName: 'New Name',
+		name: 'name',
+		type: 'string',
+		required: true,
+		displayOptions: show('mediaFolder', ['rename']),
+		default: '',
+		description:
+			'New name for the last part of the path: campaigns/launch renamed to spring becomes campaigns/spring',
+	},
+	{
+		displayName: 'Expected File Count',
+		name: 'expectedFileCount',
+		type: 'number',
+		required: true,
+		displayOptions: show('mediaFolder', ['delete']),
+		typeOptions: { minValue: 0 },
+		default: 0,
+		description:
+			'The fileCount from Get Delete Preview. If the folder now holds a different number of files, nothing is deleted.',
+	},
+	...returnAllAndLimit('mediaFolder'),
 ];
 
 const workspaceOperations: INodeProperties = {
@@ -553,6 +648,8 @@ export const properties: INodeProperties[] = [
 	...accountFields,
 	mediaOperations,
 	...mediaFields,
+	mediaFolderOperations,
+	...mediaFolderFields,
 	workspaceOperations,
 	...workspaceFields,
 ];
