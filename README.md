@@ -57,22 +57,23 @@ In n8n, open **Settings → Community Nodes → Install**, enter `n8n-nodes-publ
 2. Open [API Keys](https://publishq.com/app/api-keys) and create a key with the scopes your workflow needs.
 3. In n8n, add a **PublishQ API** credential and paste the key. n8n checks it by listing your accounts.
 
-| Scope                                  | Needed for                                                    |
-| -------------------------------------- | ------------------------------------------------------------- |
-| `accounts:read`                        | Picking accounts, TikTok creator info, testing the credential |
-| `posts:read` · `posts:write`           | Reading and creating posts                                    |
-| `media:read` · `media:write`           | Uploads, media files and folders                              |
-| `workspaces:read` · `workspaces:write` | Workspaces                                                    |
+| Scope                                  | Needed for                                                                       |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
+| `accounts:read`                        | Picking accounts, account analytics, TikTok creator info, testing the credential |
+| `posts:read` · `posts:write`           | Reading and creating posts                                                       |
+| `media:read` · `media:write`           | Uploads, media files and folders                                                 |
+| `workspaces:read` · `workspaces:write` | Workspaces                                                                       |
 
 ## What the node can do
 
-| Resource            | Operations                                                                                            |
-| ------------------- | ----------------------------------------------------------------------------------------------------- |
-| **✍ Post**         | Create (publish now, schedule or save as a draft) · Get · Get Many · Update · Remove Account · Delete |
-| **🎬 Media**        | Upload · Get · Get Many · Move · Delete                                                               |
-| **📁 Media Folder** | Get Many · Rename · Get Delete Preview · Delete                                                       |
-| **👤 Account**      | Get Many · Get TikTok Creator Info                                                                    |
-| **🗂 Workspace**    | Create · Get · Get Many                                                                               |
+| Resource            | Operations                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **✍ Post**         | Create (publish now, schedule or save as a draft) · Get · Get Many · Get Analytics · Update · Retry Account · Remove Account · Delete |
+| **🎬 Media**        | Upload · Import From URL · Get · Get Many · Move · Cancel Upload · Delete                                                             |
+| **📁 Media Folder** | Get Many · Rename · Get Delete Preview · Delete                                                                                       |
+| **👤 Account**      | Get Many · Get Analytics · Get TikTok Creator Info                                                                                    |
+| **🗂 Workspace**    | Create · Get · Get Many · Add Accounts · Remove Accounts · Delete                                                                     |
+| **📊 Usage**        | Get                                                                                                                                   |
 
 Accounts and workspaces appear as dropdowns, so you pick them by name instead of copying IDs.
 

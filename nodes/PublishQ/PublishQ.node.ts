@@ -78,15 +78,17 @@ export class PublishQ implements INodeType {
 		const returnData: INodeExecutionData[] = [];
 		const timeZone = this.getTimezone();
 
-		const scheduledAtOrThrow = (value: string, itemIndex: number) => {
+		const dateOrThrow = (value: string, field: string, itemIndex: number) => {
 			const iso = toUtcIsoString(value, timeZone);
 			if (!iso) {
-				throw new NodeOperationError(this.getNode(), `Invalid date for Scheduled At: ${value}`, {
+				throw new NodeOperationError(this.getNode(), `Invalid date for ${field}: ${value}`, {
 					itemIndex,
 				});
 			}
 			return iso;
 		};
+		const scheduledAtOrThrow = (value: string, itemIndex: number) =>
+			dateOrThrow(value, 'Scheduled At', itemIndex);
 
 		const parseSettings = (value: string | IDataObject | undefined, itemIndex: number) => {
 			if (value === undefined || value === '') return undefined;
@@ -214,6 +216,29 @@ export class PublishQ implements INodeType {
 							`/posts/${encodeURIComponent(postId)}/accounts/${encodeURIComponent(accountId)}`,
 						);
 						result = { id: postId, removedAccountId: accountId };
+					} else if (operation === 'retryAccount') {
+						const postId = this.getNodeParameter('postId', i) as string;
+						const accountId = this.getNodeParameter('accountId', i) as string;
+						result = await publishQApiRequest.call(
+							this,
+							'POST',
+							`/posts/${encodeURIComponent(postId)}/accounts/${encodeURIComponent(accountId)}/retry`,
+						);
+					} else if (operation === 'getAnalytics') {
+						const postId = this.getNodeParameter('postId', i) as string;
+						const options = this.getNodeParameter('analyticsOptions', i) as IDataObject;
+						const accountId = options.accountId as string | undefined;
+						result = accountId
+							? await publishQApiRequest.call(
+									this,
+									'GET',
+									`/posts/${encodeURIComponent(postId)}/accounts/${encodeURIComponent(accountId)}/analytics`,
+								)
+							: await publishQApiRequest.call(
+									this,
+									'GET',
+									`/posts/${encodeURIComponent(postId)}/analytics`,
+								);
 					} else if (operation === 'getAll') {
 						const returnAll = this.getNodeParameter('returnAll', i) as boolean;
 						const limit = returnAll ? undefined : (this.getNodeParameter('limit', i) as number);
@@ -230,6 +255,18 @@ export class PublishQ implements INodeType {
 						this,
 						'GET',
 						`/accounts/${encodeURIComponent(accountId)}/tiktok-creator-info`,
+					);
+				} else if (resource === 'account' && operation === 'getAnalytics') {
+					const accountId = this.getNodeParameter('accountId', i) as string;
+					const options = this.getNodeParameter('options', i) as IDataObject;
+					const qs: IDataObject = {};
+					if (options.from) qs.from = dateOrThrow(options.from as string, 'From', i);
+					if (options.to) qs.to = dateOrThrow(options.to as string, 'To', i);
+					result = await publishQApiRequest.call(
+						this,
+						'GET',
+						`/accounts/${encodeURIComponent(accountId)}/analytics`,
+						{ qs },
 					);
 				} else if (resource === 'account') {
 					const returnAll = this.getNodeParameter('returnAll', i) as boolean;
@@ -285,6 +322,21 @@ export class PublishQ implements INodeType {
 								{ body: folderPath ? { folderPath } : {} },
 							);
 						}
+					} else if (operation === 'import') {
+						const options = this.getNodeParameter('importOptions', i) as IDataObject;
+						const body: IDataObject = { url: this.getNodeParameter('url', i) as string };
+						for (const key of ['filename', 'folderPath', 'mimeType']) {
+							if (options[key]) body[key] = options[key];
+						}
+						result = await publishQApiRequest.call(this, 'POST', '/media/import', { body });
+					} else if (operation === 'cancelUpload') {
+						const uploadId = this.getNodeParameter('uploadId', i) as string;
+						await publishQApiRequest.call(
+							this,
+							'DELETE',
+							`/media/uploads/${encodeURIComponent(uploadId)}`,
+						);
+						result = { id: uploadId, cancelled: true };
 					} else if (operation === 'move') {
 						const folderPath = this.getNodeParameter('folderPath', i, '') as string;
 						result = await publishQApiRequest.call(this, 'POST', '/media/move', {
@@ -363,14 +415,48 @@ export class PublishQ implements INodeType {
 							'GET',
 							`/workspaces/${encodeURIComponent(workspaceId)}`,
 						);
-					} else {
+					} else if (operation === 'delete') {
+						const workspaceId = this.getNodeParameter('workspaceId', i) as string;
+						await publishQApiRequest.call(
+							this,
+							'DELETE',
+							`/workspaces/${encodeURIComponent(workspaceId)}`,
+						);
+						result = { id: workspaceId, deleted: true };
+					} else if (operation === 'addAccounts' || operation === 'removeAccounts') {
+						const workspaceId = this.getNodeParameter('workspaceId', i) as string;
+						const body = {
+							accountIds: splitIds(this.getNodeParameter('accountIds', i) as string[] | string),
+						};
+						const response =
+							operation === 'addAccounts'
+								? await publishQApiRequest.call(
+										this,
+										'POST',
+										`/workspaces/${encodeURIComponent(workspaceId)}/accounts`,
+										{ body },
+									)
+								: await publishQApiRequest.call(
+										this,
+										'POST',
+										`/workspaces/${encodeURIComponent(workspaceId)}/accounts/remove`,
+										{ body },
+									);
+						result = (response.accounts as IDataObject[] | undefined) ?? [];
+					} else if (operation === 'getAll') {
 						const returnAll = this.getNodeParameter('returnAll', i) as boolean;
 						const response = await publishQApiRequest.call(this, 'GET', '/workspaces');
 						const workspaces = (response.workspaces as IDataObject[] | undefined) ?? [];
 						result = returnAll
 							? workspaces
 							: workspaces.slice(0, this.getNodeParameter('limit', i) as number);
+					} else {
+						throw new NodeOperationError(this.getNode(), `Unsupported operation: ${operation}`, {
+							itemIndex: i,
+						});
 					}
+				} else if (resource === 'usage') {
+					result = await publishQApiRequest.call(this, 'GET', '/usage');
 				} else {
 					throw new NodeOperationError(this.getNode(), `Unsupported resource: ${resource}`, {
 						itemIndex: i,

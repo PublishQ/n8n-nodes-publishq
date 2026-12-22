@@ -47,6 +47,7 @@ const resource: INodeProperties = {
 		{ name: 'Media', value: 'media' },
 		{ name: 'Media Folder', value: 'mediaFolder' },
 		{ name: 'Post', value: 'post' },
+		{ name: 'Usage', value: 'usage' },
 		{ name: 'Workspace', value: 'workspace' },
 	],
 	default: 'post',
@@ -67,12 +68,24 @@ const postOperations: INodeProperties = {
 		},
 		{ name: 'Delete', value: 'delete', description: 'Delete a post', action: 'Delete a post' },
 		{ name: 'Get', value: 'get', description: 'Get a post', action: 'Get a post' },
+		{
+			name: 'Get Analytics',
+			value: 'getAnalytics',
+			description: 'Get the views, likes, comments and shares of a post',
+			action: 'Get post analytics',
+		},
 		{ name: 'Get Many', value: 'getAll', description: 'Get many posts', action: 'Get many posts' },
 		{
 			name: 'Remove Account',
 			value: 'removeAccount',
 			description: 'Stop a post from being published to one of its accounts',
 			action: 'Remove an account from a post',
+		},
+		{
+			name: 'Retry Account',
+			value: 'retryAccount',
+			description: 'Publish a failed post again on one account',
+			action: 'Retry a failed account',
 		},
 		{
 			name: 'Update',
@@ -213,7 +226,14 @@ const postFields: INodeProperties[] = [
 		name: 'postId',
 		type: 'string',
 		required: true,
-		displayOptions: show('post', ['delete', 'get', 'removeAccount', 'update']),
+		displayOptions: show('post', [
+			'delete',
+			'get',
+			'getAnalytics',
+			'removeAccount',
+			'retryAccount',
+			'update',
+		]),
 		default: '',
 	},
 	{
@@ -222,10 +242,29 @@ const postFields: INodeProperties[] = [
 		type: 'options',
 		typeOptions: { loadOptionsMethod: 'getAccounts' },
 		required: true,
-		displayOptions: show('post', ['removeAccount']),
+		displayOptions: show('post', ['removeAccount', 'retryAccount']),
 		default: '',
 		description:
 			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
+	},
+	{
+		displayName: 'Options',
+		name: 'analyticsOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		displayOptions: show('post', ['getAnalytics']),
+		default: {},
+		options: [
+			{
+				displayName: 'Account Name or ID',
+				name: 'accountId',
+				type: 'options',
+				typeOptions: { loadOptionsMethod: 'getAccounts' },
+				default: '',
+				description:
+					'Only this account\'s numbers. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+			},
+		],
 	},
 	{
 		displayName: 'Update Fields',
@@ -316,6 +355,12 @@ const accountOperations: INodeProperties = {
 			action: 'Get many accounts',
 		},
 		{
+			name: 'Get Analytics',
+			value: 'getAnalytics',
+			description: 'Get the followers and other numbers of an account over time',
+			action: 'Get account analytics',
+		},
+		{
 			name: 'Get TikTok Creator Info',
 			value: 'getTikTokCreatorInfo',
 			description: 'Get the privacy levels and interaction settings a TikTok account can post with',
@@ -336,6 +381,41 @@ const accountFields: INodeProperties[] = [
 		default: '',
 		description:
 			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
+	},
+	{
+		displayName: 'Account Name or ID',
+		name: 'accountId',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getAccounts' },
+		required: true,
+		displayOptions: show('account', ['getAnalytics']),
+		default: '',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
+	},
+	{
+		displayName: 'Options',
+		name: 'options',
+		type: 'collection',
+		placeholder: 'Add Option',
+		displayOptions: show('account', ['getAnalytics']),
+		default: {},
+		options: [
+			{
+				displayName: 'From',
+				name: 'from',
+				type: 'dateTime',
+				default: '',
+				description: 'Start of the history window. Defaults to 30 days before To.',
+			},
+			{
+				displayName: 'To',
+				name: 'to',
+				type: 'dateTime',
+				default: '',
+				description: 'End of the history window. Defaults to now.',
+			},
+		],
 	},
 	...returnAllAndLimit('account'),
 	{
@@ -373,6 +453,12 @@ const mediaOperations: INodeProperties = {
 	noDataExpression: true,
 	displayOptions: { show: { resource: ['media'] } },
 	options: [
+		{
+			name: 'Cancel Upload',
+			value: 'cancelUpload',
+			description: 'Cancel an unfinished upload and free its storage',
+			action: 'Cancel a media upload',
+		},
 		{ name: 'Delete', value: 'delete', description: 'Delete a media file', action: 'Delete media' },
 		{ name: 'Get', value: 'get', description: 'Get a media file', action: 'Get media' },
 		{
@@ -380,6 +466,12 @@ const mediaOperations: INodeProperties = {
 			value: 'getAll',
 			description: 'Get many media files',
 			action: 'Get many media',
+		},
+		{
+			name: 'Import From URL',
+			value: 'import',
+			description: 'Add an image or video from a link to the media library',
+			action: 'Import media from a URL',
 		},
 		{
 			name: 'Move',
@@ -424,6 +516,57 @@ const mediaFields: INodeProperties[] = [
 				description: 'Folder in the media library to put the file in',
 			},
 		],
+	},
+	{
+		displayName: 'URL',
+		name: 'url',
+		type: 'string',
+		required: true,
+		displayOptions: show('media', ['import']),
+		default: '',
+		placeholder: 'https://example.com/photo.jpg',
+		description: 'An http or https link to the image or video',
+	},
+	{
+		displayName: 'Options',
+		name: 'importOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		displayOptions: show('media', ['import']),
+		default: {},
+		options: [
+			{
+				displayName: 'File Name',
+				name: 'filename',
+				type: 'string',
+				default: '',
+				description: 'Name in the media library. Defaults to the last part of the link.',
+			},
+			{
+				displayName: 'Folder Path',
+				name: 'folderPath',
+				type: 'string',
+				default: '',
+				placeholder: 'campaigns/launch',
+				description: 'Folder in the media library to put the file in',
+			},
+			{
+				displayName: 'MIME Type',
+				name: 'mimeType',
+				type: 'string',
+				default: '',
+				placeholder: 'image/jpeg',
+				description: 'Content type to use when the link does not send a specific one',
+			},
+		],
+	},
+	{
+		displayName: 'Upload ID',
+		name: 'uploadId',
+		type: 'string',
+		required: true,
+		displayOptions: show('media', ['cancelUpload']),
+		default: '',
 	},
 	{
 		displayName: 'Media IDs',
@@ -576,10 +719,22 @@ const workspaceOperations: INodeProperties = {
 	displayOptions: { show: { resource: ['workspace'] } },
 	options: [
 		{
+			name: 'Add Accounts',
+			value: 'addAccounts',
+			description: 'Move accounts into a workspace, out of the one they are in now',
+			action: 'Add accounts to a workspace',
+		},
+		{
 			name: 'Create',
 			value: 'create',
 			description: 'Create a workspace',
 			action: 'Create a workspace',
+		},
+		{
+			name: 'Delete',
+			value: 'delete',
+			description: 'Delete a workspace. Its accounts stay connected.',
+			action: 'Delete a workspace',
 		},
 		{ name: 'Get', value: 'get', description: 'Get a workspace', action: 'Get a workspace' },
 		{
@@ -587,6 +742,12 @@ const workspaceOperations: INodeProperties = {
 			value: 'getAll',
 			description: 'Get many workspaces',
 			action: 'Get many workspaces',
+		},
+		{
+			name: 'Remove Accounts',
+			value: 'removeAccounts',
+			description: 'Take accounts out of a workspace. They stay connected.',
+			action: 'Remove accounts from a workspace',
 		},
 	],
 	default: 'getAll',
@@ -632,13 +793,41 @@ const workspaceFields: INodeProperties[] = [
 		type: 'options',
 		typeOptions: { loadOptionsMethod: 'getWorkspaces' },
 		required: true,
-		displayOptions: show('workspace', ['get']),
+		displayOptions: show('workspace', ['addAccounts', 'delete', 'get', 'removeAccounts']),
 		default: '',
 		description:
 			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
+	{
+		displayName: 'Account Names or IDs',
+		name: 'accountIds',
+		type: 'multiOptions',
+		typeOptions: { loadOptionsMethod: 'getAccounts' },
+		required: true,
+		displayOptions: show('workspace', ['addAccounts', 'removeAccounts']),
+		default: [],
+		description:
+			'Up to 100 accounts. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+	},
 	...returnAllAndLimit('workspace'),
 ];
+
+const usageOperations: INodeProperties = {
+	displayName: 'Operation',
+	name: 'operation',
+	type: 'options',
+	noDataExpression: true,
+	displayOptions: { show: { resource: ['usage'] } },
+	options: [
+		{
+			name: 'Get',
+			value: 'get',
+			description: 'Get the plan, its limits and how much of each is used',
+			action: 'Get plan usage',
+		},
+	],
+	default: 'get',
+};
 
 export const properties: INodeProperties[] = [
 	resource,
@@ -652,4 +841,5 @@ export const properties: INodeProperties[] = [
 	...mediaFolderFields,
 	workspaceOperations,
 	...workspaceFields,
+	usageOperations,
 ];
